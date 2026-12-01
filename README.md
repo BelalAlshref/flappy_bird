@@ -1,20 +1,19 @@
-# Flappy Bird (Godot 4, GDScript)
+# Flappy Bird
 
-A tiny Flappy Bird clone. All game code is in `main.gd`, and everything is drawn in code, so there are no art or sound files.
+A one-button Godot 4 game. Fly through the pipes over a pixel-art harbor. Each pair you clear earns one point.
 
-## Run
-1. Install Godot 4.3 or newer.
-2. Open Godot, click Import, pick `project.godot`.
-3. Press F5.
+## Run the game
 
-## Controls
-Space or left click to flap. Click again after game over to retry.
+1. Open Godot 4.3 or newer and click **Import**.
+2. Select `project.godot`, then open the project.
+3. Press **F5**. Press **Space** or **left-click** anywhere in the game to start and flap.
+4. After a crash, use the same control to start a fresh round. Your best score lasts until you close the game.
 
-## Files
-- `project.godot`: project settings and the `flap` input
-- `main.tscn`: one Node2D with the script
-- `main.gd`: the whole game
-- `DESIGN.md`: one-page design doc
+## Where to make changes
 
-## Tweak it
-Constants at the top of `main.gd` (gravity, pipe gap, speed) change how hard it is.
+| To change | Open |
+| --- | --- |
+| Gravity, flap strength, pipe speed, or spacing | The constants at the top of `main.gd`, the only gameplay script |
+| The start card, score label, or bird's starting lane | `main.tscn` in Godot's 2D editor |
+| The gap between pipes | `pipe_pair.tscn`. Move **Upper** and **Lower** equal distances away from the center to widen the gap. |
+| The bird, pipes, or background | The three PNGs in `art/` |
