@@ -1,32 +1,14 @@
-# Flappy Bird: Design
+# Flappy Bird
 
-## Overview
-One-button arcade game. Fly a bird through gaps in pipes. Each pipe passed is one point.
+Fly the orange bird through the sea-green pipes. Space and left click both flap, start, and retry. One pair cleared earns one point. Touching a pipe, the ceiling, or the ground ends the round.
 
-## Player fantasy
-Quick, tense, "one more try" runs of 10 to 60 seconds.
+## How a round works
 
-## Rules
-- Flap sets the bird's upward speed. Gravity pulls it down.
-- Pipes scroll left at a constant speed, with a random gap height.
-- Touching a pipe, the top, or the bottom ends the run.
-- Score is pipes passed. Best score is kept while the game is open.
+1. The title card waits for the first flap. Starting a round hides the card, resets the score, and places three pipe pairs ahead of the bird.
+2. On each physics tick, gravity pulls the bird down and the pipes move left. A flap sets the bird's upward speed.
+3. A pipe scores once when its back edge passes the bird. Each pair moves back to the end of the course with a new gap height after it leaves the screen.
+4. A crash pauses movement and shows the score, best score, and retry control. The next flap starts a fresh round.
 
-## Controls
-Space or left click: flap, start, retry.
+## Starting values
 
-## Tuning values (top of main.gd)
-GRAVITY 1400, FLAP_SPEED -430, PIPE_SPEED 160, PIPE_GAP 180, PIPE_EVERY 1.6s.
-
-## Game states
-Ready (waiting for first flap) -> Playing -> Dead -> Ready.
-
-## Edge cases
-- Bird leaving the screen top or bottom counts as dead.
-- Retry resets pipes, score, and bird position.
-
-## Acceptance
-A new player can start, score at least 1 point, die, and retry using only Space or click.
-
-## Later ideas
-Sound, sprites, difficulty ramp, saved high score.
+The bird falls with gravity of 1400 pixels/s². A flap sets its speed to 430 pixels/s upward. Pipes move at 160 pixels/s, with 256 pixels between pairs and a 180-pixel opening.

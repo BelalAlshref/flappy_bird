@@ -1,110 +1,71 @@
 extends Node2D
-# Simple Flappy Bird. Everything is drawn in code, no art files needed.
-# Press Space or click to flap.
 
-const WIDTH := 480.0
-const HEIGHT := 720.0
 const GRAVITY := 1400.0
 const FLAP_SPEED := -430.0
 const PIPE_SPEED := 160.0
-const PIPE_WIDTH := 70.0
-const PIPE_GAP := 180.0
-const PIPE_EVERY := 1.6  # seconds between pipes
-const BIRD_X := 120.0
+const PIPE_SPACING := 256.0
 const BIRD_RADIUS := 16.0
 
-var bird_y := HEIGHT / 2
-var bird_vel := 0.0
-var pipes := []  # each pipe: {"x": float, "gap_y": float, "scored": bool}
-var timer := 0.0
+@onready var bird: Sprite2D = $Course/Bird
+@onready var pipes := $Course/Pipes
+@onready var card := $Card
+@onready var score_label := $Score
+
+var speed_y := 0.0
 var score := 0
 var best := 0
-var playing := false
-var dead := false
-
 
 func _ready() -> void:
-	reset()
-
-
-func reset() -> void:
-	bird_y = HEIGHT / 2
-	bird_vel = 0.0
-	pipes.clear()
-	timer = PIPE_EVERY  # spawn first pipe right away
-	score = 0
-	playing = false
-	dead = false
-
+	set_physics_process(false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("flap"):
-		if dead:
-			reset()
-		else:
-			playing = true
-			bird_vel = FLAP_SPEED
+		if card.visible:
+			start_round()
+		speed_y = FLAP_SPEED
 
+func start_round() -> void:
+	score = 0
+	score_label.text = "0"
+	score_label.show()
+	card.hide()
+	bird.position.y = $Course.size.y / 2
+	for pipe in pipes.get_children():
+		place_pipe(pipe, $Course.size.x + pipe.get_index() * PIPE_SPACING)
+	pipes.show()
+	set_physics_process(true)
 
-func _process(delta: float) -> void:
-	if playing and not dead:
-		update_game(delta)
-	queue_redraw()
+func place_pipe(pipe: Node2D, x: float) -> void:
+	pipe.position = Vector2(x, randf_range(165, $Course.size.y - 165))
 
-
-func update_game(delta: float) -> void:
-	# Bird physics
-	bird_vel += GRAVITY * delta
-	bird_y += bird_vel * delta
-
-	# Spawn pipes
-	timer += delta
-	if timer >= PIPE_EVERY:
-		timer = 0.0
-		var gap_y := randf_range(160.0, HEIGHT - 160.0)
-		pipes.append({"x": WIDTH + PIPE_WIDTH, "gap_y": gap_y, "scored": false})
-
-	# Move pipes, score, remove old ones
-	for pipe in pipes:
-		pipe.x -= PIPE_SPEED * delta
-		if not pipe.scored and pipe.x + PIPE_WIDTH < BIRD_X:
-			pipe.scored = true
+func _physics_process(delta: float) -> void:
+	speed_y += GRAVITY * delta
+	bird.position.y += speed_y * delta
+	bird.rotation = clampf(speed_y / 950.0, -0.32, 0.75)
+	if bird.position.y <= BIRD_RADIUS or bird.position.y >= $Course.size.y - BIRD_RADIUS:
+		end_round()
+		return
+	var step_x := PIPE_SPEED * delta
+	var bird_left := bird.position.x - BIRD_RADIUS
+	for pipe in pipes.get_children():
+		pipe.position.x -= step_x
+		var right_edge: float = pipe.position.x + pipe.get_node("Lower").texture.get_width()
+		# Award one point on the tick the back edge passes the bird.
+		if right_edge < bird_left and right_edge + step_x >= bird_left:
 			score += 1
-	pipes = pipes.filter(func(p): return p.x > -PIPE_WIDTH)
+			score_label.text = str(score)
+		if right_edge < 0:
+			place_pipe(pipe, pipe.position.x + PIPE_SPACING * pipes.get_child_count())
+		for half: Sprite2D in pipe.get_children():
+			var hitbox := half.get_rect().grow(BIRD_RADIUS)
+			if hitbox.has_point(half.to_local(bird.global_position)):
+				end_round()
+				return
 
-	# Collisions
-	if bird_y < 0 or bird_y > HEIGHT:
-		die()
-	for pipe in pipes:
-		var in_x: bool = BIRD_X + BIRD_RADIUS > pipe.x and BIRD_X - BIRD_RADIUS < pipe.x + PIPE_WIDTH
-		var in_gap: bool = bird_y - BIRD_RADIUS > pipe.gap_y - PIPE_GAP / 2 and bird_y + BIRD_RADIUS < pipe.gap_y + PIPE_GAP / 2
-		if in_x and not in_gap:
-			die()
-
-
-func die() -> void:
-	dead = true
-	best = max(best, score)
-
-
-func _draw() -> void:
-	# Sky
-	draw_rect(Rect2(0, 0, WIDTH, HEIGHT), Color(0.45, 0.78, 0.95))
-	# Pipes
-	for pipe in pipes:
-		var top_h: float = pipe.gap_y - PIPE_GAP / 2
-		var bottom_y: float = pipe.gap_y + PIPE_GAP / 2
-		draw_rect(Rect2(pipe.x, 0, PIPE_WIDTH, top_h), Color(0.2, 0.7, 0.25))
-		draw_rect(Rect2(pipe.x, bottom_y, PIPE_WIDTH, HEIGHT - bottom_y), Color(0.2, 0.7, 0.25))
-	# Bird
-	draw_circle(Vector2(BIRD_X, bird_y), BIRD_RADIUS, Color(1.0, 0.85, 0.1))
-	draw_circle(Vector2(BIRD_X + 6, bird_y - 5), 4, Color.WHITE)
-	draw_circle(Vector2(BIRD_X + 7, bird_y - 5), 2, Color.BLACK)
-	# Text
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(0, 80), str(score), HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 56, Color.WHITE)
-	if not playing:
-		draw_string(font, Vector2(0, 400), "Press Space or click to start", HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 24, Color.WHITE)
-	if dead:
-		draw_string(font, Vector2(0, 360), "Game over", HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 40, Color.WHITE)
-		draw_string(font, Vector2(0, 410), "Best: %d  (press to retry)" % best, HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 24, Color.WHITE)
+func end_round() -> void:
+	set_physics_process(false)
+	best = maxi(score, best)
+	score_label.hide()
+	$Card/Title.text = "Game over"
+	$Card/Hint.text = "Score %d   ·   Best %d\nSpace or click to retry" % [score, best]
+	card.show()
